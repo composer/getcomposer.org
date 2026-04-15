@@ -134,6 +134,10 @@ Options
 --disable-tls        disable SSL/TLS security for file downloads
 --cafile="..."       accepts a path to a Certificate Authority (CA) certificate file for SSL/TLS verification
 
+Environment variables
+COMPOSER_MIRROR      base URL of a getcomposer.org mirror to download from (e.g. https://mirror.example.org),
+                     it must serve /versions and /download/<version>/composer.phar(.sig)
+
 EOF;
 }
 
@@ -781,7 +785,8 @@ class Installer
         $this->tmpFile = $installDir.DIRECTORY_SEPARATOR.basename($this->target, '.phar').'-temp.phar';
 
         $uriScheme = $this->disableTls ? 'http' : 'https';
-        $this->baseUrl = $uriScheme.'://getcomposer.org';
+        $mirror = getenv('COMPOSER_MIRROR');
+        $this->baseUrl = $mirror ? rtrim($mirror, '/') : $uriScheme.'://getcomposer.org';
     }
 
     /**
