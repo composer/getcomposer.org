@@ -43,7 +43,7 @@
         },
         "policy": {
             "cooldown": {
-                "period": "7 days"
+                "period": "1 day"
             }
         },
         "allow-plugins": {
