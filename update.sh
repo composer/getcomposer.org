@@ -51,6 +51,31 @@ fi
 
 set -euo pipefail
 
+# Writes zopfli-gzipped and brotli copies next to a phar, with the phar's mtime, unless up to date.
+# Missing tools only skip the copies so a phar build never fails on them.
+compress_phar() {
+    local phar="$1"
+    if [ ! -f "$phar.gz" ] || [ "$phar" -nt "$phar.gz" ]; then
+        if command -v pigz > /dev/null; then
+            pigz -11 -c "$phar" > "$phar.gz.tmp" && mv "$phar.gz.tmp" "$phar.gz"
+        elif command -v zopfli > /dev/null; then
+            zopfli -c "$phar" > "$phar.gz.tmp" && mv "$phar.gz.tmp" "$phar.gz"
+        else
+            echo "pigz or zopfli not found, skipping $phar.gz"
+        fi
+    fi
+    if [ ! -f "$phar.br" ] || [ "$phar" -nt "$phar.br" ]; then
+        if command -v brotli > /dev/null; then
+            brotli -q 11 -w 24 -c "$phar" > "$phar.br.tmp" && mv "$phar.br.tmp" "$phar.br"
+        else
+            echo "brotli not found, skipping $phar.br"
+        fi
+    fi
+    for f in "$phar.gz" "$phar.br"; do
+        if [ -f "$f" ]; then touch -r "$phar" "$f"; fi
+    done
+}
+
 # init
 if [ ! -d "$root/$build" ]
 then
@@ -80,9 +105,12 @@ then
         touch --date="`git log -n1 --pretty=%ci HEAD`" "$buildphar" && \
         php "$root/bin/sign.php" "$buildphar" "$root/$privkeypath" "$privkeypwd" && \
         sha256sum "$buildphar" > "$buildphar.sha256sum" && \
+        compress_phar "$buildphar" && \
         git reset --hard -q $version && \
         mv "$buildphar.sig" "$root/$target/$buildphar.sig" && \
         mv "$buildphar.sha256sum" "$root/$target/$buildphar.sha256sum" && \
+        (if [ -f "$buildphar.gz" ]; then mv "$buildphar.gz" "$root/$target/$buildphar.gz"; else rm -f "$root/$target/$buildphar.gz"; fi) && \
+        (if [ -f "$buildphar.br" ]; then mv "$buildphar.br" "$root/$target/$buildphar.br"; else rm -f "$root/$target/$buildphar.br"; fi) && \
         mv "$buildphar" "$root/$target/$buildphar" && \
         echo $version > "$root/$target/version_new" && \
         mv "$root/$target/version_new" "$root/$target/version"
@@ -112,11 +140,12 @@ for version in `git tag`; do
             git reset --hard -q $version && \
             mv "$buildphar.sig" "$root/$target/download/$version/$buildphar.sig" && \
             mv "$buildphar" "$root/$target/download/$version/$buildphar"
-            cd "$root/$target/download/$version" && sha256sum "$buildphar" > "$buildphar.sha256sum" && cd -
+            cd "$root/$target/download/$version" && sha256sum "$buildphar" > "$buildphar.sha256sum" && compress_phar "$buildphar" && cd -
             echo "$target/download/$version/$buildphar (and .sig) was just built and should be committed to the repo"
         fi
     else
         touch --date="`git log -n1 --pretty=%ci $version`" "$root/$target/download/$version/$buildphar"
+        compress_phar "$root/$target/download/$version/$buildphar"
     fi
 done
 
