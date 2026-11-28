@@ -53,27 +53,30 @@ set -euo pipefail
 
 # Writes zopfli-gzipped and brotli copies next to a phar, with the phar's mtime, unless up to date.
 # Missing tools only skip the copies so a phar build never fails on them.
+# A copy that can't be regenerated is removed, so a stale one is never served for a newer phar.
 compress_phar() {
     local phar="$1"
     if [ ! -f "$phar.gz" ] || [ "$phar" -nt "$phar.gz" ]; then
-        if command -v pigz > /dev/null; then
-            pigz -11 -c "$phar" > "$phar.gz.tmp" && mv "$phar.gz.tmp" "$phar.gz"
-        elif command -v zopfli > /dev/null; then
-            zopfli -c "$phar" > "$phar.gz.tmp" && mv "$phar.gz.tmp" "$phar.gz"
-        else
-            echo "pigz or zopfli not found, skipping $phar.gz"
-        fi
+        compress_to "$phar" "$phar.gz" pigz -11 -c || compress_to "$phar" "$phar.gz" zopfli -c ||
+            { rm -f "$phar.gz"; echo "pigz and zopfli missing or failed, skipping $phar.gz"; }
     fi
     if [ ! -f "$phar.br" ] || [ "$phar" -nt "$phar.br" ]; then
-        if command -v brotli > /dev/null; then
-            brotli -q 11 -w 24 -c "$phar" > "$phar.br.tmp" && mv "$phar.br.tmp" "$phar.br"
-        else
-            echo "brotli not found, skipping $phar.br"
-        fi
+        compress_to "$phar" "$phar.br" brotli -q 11 -w 24 -c ||
+            { rm -f "$phar.br"; echo "brotli missing or failed, skipping $phar.br"; }
     fi
-    for f in "$phar.gz" "$phar.br"; do
-        if [ -f "$f" ]; then touch -r "$phar" "$f"; fi
-    done
+    return 0
+}
+
+# usage: compress_to phar output command [args...]
+compress_to() {
+    local phar="$1" out="$2"
+    shift 2
+    command -v "$1" > /dev/null || return 1
+    if "$@" "$phar" > "$out.tmp" && touch -r "$phar" "$out.tmp" && mv "$out.tmp" "$out"; then
+        return 0
+    fi
+    rm -f "$out.tmp"
+    return 1
 }
 
 # init
