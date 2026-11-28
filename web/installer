@@ -1026,7 +1026,7 @@ class Installer
     protected function downloadPhar($url)
     {
         if ($this->useCompressed) {
-            if (!$this->disableTls && empty($_SERVER['CGI_HTTP_PROXY']) && HttpClient::curlSupportsBrotli()) {
+            if (!$this->disableTls && !self::hasProxyEnv() && HttpClient::curlSupportsBrotli()) {
                 $data = $this->httpClient->getBrotliWithCurl($url.'.br');
                 if (self::looksLikePhar($data)) {
                     return $data;
@@ -1079,6 +1079,23 @@ class Installer
     protected static function looksLikePhar($data)
     {
         return is_string($data) && 0 === strpos($data, '#!/usr/bin/env php');
+    }
+
+    /**
+     * libcurl resolves proxies differently from HttpClient (e.g. ignores
+     * http_proxy for https), so leave proxied setups to HttpClient
+     *
+     * @return bool
+     */
+    protected static function hasProxyEnv()
+    {
+        foreach (array('CGI_HTTP_PROXY', 'HTTP_PROXY', 'http_proxy', 'HTTPS_PROXY', 'https_proxy') as $name) {
+            if (!empty($_SERVER[$name])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
