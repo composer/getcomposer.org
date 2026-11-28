@@ -1014,9 +1014,9 @@ class Installer
     }
 
     /**
-     * Downloads the phar, preferring the pre-compressed .br/.gz copies next to it
+     * Downloads the phar, preferring the pre-compressed .br copy next to it
      *
-     * Each copy decodes to the exact signed phar, so the signature check still applies.
+     * The copy decodes to the exact signed phar, so the signature check still applies.
      * Any failure falls through to the next option, ending with the plain phar.
      *
      * @param string $url The phar url
@@ -1034,14 +1034,7 @@ class Installer
             }
 
             if (function_exists('brotli_uncompress')) {
-                $data = $this->getCompressedCopy($url.'.br', 'brotli_uncompress');
-                if (self::looksLikePhar($data)) {
-                    return $data;
-                }
-            }
-
-            if (function_exists('zlib_decode')) {
-                $data = $this->getCompressedCopy($url.'.gz', 'zlib_decode');
+                $data = $this->getBrotliCopy($url.'.br');
                 if (self::looksLikePhar($data)) {
                     return $data;
                 }
@@ -1051,16 +1044,16 @@ class Installer
             $this->errHandler->message = '';
         }
 
+        // the server sends a pre-compressed gzip copy when gzip is accepted
         return $this->httpClient->get($url);
     }
 
     /**
-     * @param string $url The url of a compressed copy
-     * @param string $decoder The function decoding it
+     * @param string $url The url of the brotli copy
      *
      * @return string|false The decoded contents
      */
-    protected function getCompressedCopy($url, $decoder)
+    protected function getBrotliCopy($url)
     {
         // no Accept-Encoding, the server would otherwise compress the copy again
         $data = $this->httpClient->get($url, false);
@@ -1068,7 +1061,7 @@ class Installer
             return false;
         }
 
-        return @call_user_func($decoder, $data);
+        return @brotli_uncompress($data);
     }
 
     /**
