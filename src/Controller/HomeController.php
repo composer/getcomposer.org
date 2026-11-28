@@ -104,7 +104,7 @@ class HomeController extends AbstractController
         $headers = ['Content-Type' => 'application/octet-stream', 'Vary' => 'Accept-Encoding'];
         $accepted = AcceptHeader::fromString($req->headers->get('Accept-Encoding'));
         foreach (['br' => '.br', 'gzip' => '.gz'] as $encoding => $ext) {
-            if (($accepted->get($encoding)?->getQuality() ?? 0) > 0 && is_file($file.$ext)) {
+            if (($accepted->get($encoding)?->getQuality() ?? 0) > 0 && is_file($file.$ext) && filesize($file.$ext) > 0) {
                 $file .= $ext;
                 $headers['Content-Encoding'] = $encoding;
                 break;

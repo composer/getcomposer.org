@@ -51,16 +51,25 @@ fi
 
 set -euo pipefail
 
+# cron runs this every few minutes, and an overlapping run (e.g. during a compression backfill)
+# corrupts the build outputs
+mkdir -p "$root/var"
+exec 9> "$root/var/update.lock"
+if ! flock -n 9; then
+    echo "update.sh is already running, skipping"
+    exit 0
+fi
+
 # Writes zopfli-gzipped and brotli copies next to a phar, with the phar's mtime, unless up to date.
 # Missing tools only skip the copies so a phar build never fails on them.
 # A copy that can't be regenerated is removed, so a stale one is never served for a newer phar.
 compress_phar() {
     local phar="$1"
-    if [ ! -f "$phar.gz" ] || [ "$phar" -nt "$phar.gz" ]; then
+    if [ ! -s "$phar.gz" ] || [ "$phar" -nt "$phar.gz" ]; then
         compress_to "$phar" "$phar.gz" pigz -11 -c || compress_to "$phar" "$phar.gz" zopfli -c ||
             { rm -f "$phar.gz"; echo "pigz and zopfli missing or failed, skipping $phar.gz"; }
     fi
-    if [ ! -f "$phar.br" ] || [ "$phar" -nt "$phar.br" ]; then
+    if [ ! -s "$phar.br" ] || [ "$phar" -nt "$phar.br" ]; then
         compress_to "$phar" "$phar.br" brotli -q 11 -w 24 -c ||
             { rm -f "$phar.br"; echo "brotli missing or failed, skipping $phar.br"; }
     fi
@@ -72,10 +81,12 @@ compress_to() {
     local phar="$1" out="$2"
     shift 2
     command -v "$1" > /dev/null || return 1
-    if "$@" "$phar" > "$out.tmp" && touch -r "$phar" "$out.tmp" && mv "$out.tmp" "$out"; then
+    local tmp="$out.tmp.$$"
+    # touch -c so a vanished tmp file is never recreated empty and moved into place
+    if "$@" "$phar" > "$tmp" && [ -s "$tmp" ] && touch -c -r "$phar" "$tmp" && mv "$tmp" "$out"; then
         return 0
     fi
-    rm -f "$out.tmp"
+    rm -f "$tmp"
     return 1
 }
 

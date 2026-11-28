@@ -82,6 +82,7 @@ class HomeControllerTest extends WebTestCase
         yield 'gzip' => ['/composer-stable.phar', 'gzip, deflate', 'gzip', '2.10.3/composer.phar.gz'];
         yield 'br preferred' => ['/composer-stable.phar', 'gzip, deflate, br, zstd', 'br', '2.10.3/composer.phar.br'];
         yield 'br refused' => ['/download/latest-stable/composer.phar', 'br;q=0, gzip', 'gzip', '2.10.3/composer.phar.gz'];
+        yield 'empty copy skipped' => ['/download/latest-2.2.x/composer.phar', 'gzip, br', 'gzip', '2.2.30/composer.phar.gz'];
         yield 'no copies' => ['/composer-preview.phar', 'gzip, br', null, '2.11.0-RC1/composer.phar'];
     }
 
