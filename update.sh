@@ -108,7 +108,7 @@ then
         touch --date="`git log -n1 --pretty=%ci HEAD`" "$buildphar" && \
         php "$root/bin/sign.php" "$buildphar" "$root/$privkeypath" "$privkeypwd" && \
         sha256sum "$buildphar" > "$buildphar.sha256sum" && \
-        compress_phar "$buildphar" && \
+        rm -f "$buildphar.gz" "$buildphar.br" && compress_phar "$buildphar" && \
         git reset --hard -q $version && \
         mv "$buildphar.sig" "$root/$target/$buildphar.sig" && \
         mv "$buildphar.sha256sum" "$root/$target/$buildphar.sha256sum" && \
@@ -143,7 +143,7 @@ for version in `git tag`; do
             git reset --hard -q $version && \
             mv "$buildphar.sig" "$root/$target/download/$version/$buildphar.sig" && \
             mv "$buildphar" "$root/$target/download/$version/$buildphar"
-            cd "$root/$target/download/$version" && sha256sum "$buildphar" > "$buildphar.sha256sum" && compress_phar "$buildphar" && cd -
+            cd "$root/$target/download/$version" && sha256sum "$buildphar" > "$buildphar.sha256sum" && rm -f "$buildphar.gz" "$buildphar.br" && compress_phar "$buildphar" && cd -
             echo "$target/download/$version/$buildphar (and .sig) was just built and should be committed to the repo"
         fi
     else
