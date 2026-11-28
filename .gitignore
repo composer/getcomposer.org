@@ -3,6 +3,10 @@
 /composer-src/
 /web/composer.phar
 /web/composer.phar.sig
+/web/composer.phar.gz
+/web/composer.phar.br
+/web/download/*/composer.phar.gz
+/web/download/*/composer.phar.br
 /web/version
 /web/versions
 /web/build/*.map

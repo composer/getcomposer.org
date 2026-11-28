@@ -75,6 +75,30 @@ class HomeControllerTest extends WebTestCase
         self::assertSame($expected."\n", self::getContent($client));
     }
 
+    public static function provideEncodings(): \Generator
+    {
+        yield 'none' => ['/composer-stable.phar', null, null, '2.10.3/composer.phar'];
+        yield 'identity' => ['/composer-stable.phar', 'identity', null, '2.10.3/composer.phar'];
+        yield 'gzip' => ['/composer-stable.phar', 'gzip, deflate', 'gzip', '2.10.3/composer.phar.gz'];
+        yield 'br preferred' => ['/composer-stable.phar', 'gzip, deflate, br, zstd', 'br', '2.10.3/composer.phar.br'];
+        yield 'br refused' => ['/download/latest-stable/composer.phar', 'br;q=0, gzip', 'gzip', '2.10.3/composer.phar.gz'];
+        yield 'no copies' => ['/composer-preview.phar', 'gzip, br', null, '2.11.0-RC1/composer.phar'];
+    }
+
+    #[DataProvider('provideEncodings')]
+    public function testDownloadChannelEncoding(string $path, ?string $acceptEncoding, ?string $encoding, string $file): void
+    {
+        $client = static::createClient();
+        $client->request('GET', $path, server: $acceptEncoding !== null ? ['HTTP_ACCEPT_ENCODING' => $acceptEncoding] : []);
+
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('Content-Disposition', 'attachment; filename=composer.phar');
+        self::assertResponseHeaderSame('Vary', 'Accept-Encoding');
+        self::assertResponseHeaderSame('Content-Type', 'application/octet-stream');
+        self::assertSame($encoding, $client->getInternalResponse()->getHeader('Content-Encoding'));
+        self::assertSame(file_get_contents(__DIR__.'/../Fixtures/project/web/download/'.$file), self::getContent($client));
+    }
+
     #[DataProvider('provideChannelPaths')]
     public function testDownloadChannelSha256(string $path, string $expected): void
     {
