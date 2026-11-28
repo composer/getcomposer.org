@@ -4,6 +4,7 @@ namespace App\Controller;
 
 use App\Version\Versions;
 use Composer\Pcre\Preg;
+use Symfony\Component\HttpFoundation\AcceptHeader;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -94,12 +95,26 @@ class HomeController extends AbstractController
     #[Route("/composer-preview.phar", name: "download_preview_bc")]
     #[Route("/composer-1.phar", name: "download_1x_bc")]
     #[Route("/composer-2.phar", name: "download_2x_bc")]
-    public function downloadVersion(string $projectDir, string $_route): Response
+    public function downloadVersion(string $projectDir, string $_route, Request $req): Response
     {
         $channel = str_replace(['download_', '_bc'], '', $_route);
-        $path = $this->getVersionInfo($projectDir, $channel)['path'];
+        $file = $projectDir.'/web'.$this->getVersionInfo($projectDir, $channel)['path'];
 
-        return new BinaryFileResponse($projectDir.'/web'.$path, 200, [], false, ResponseHeaderBag::DISPOSITION_ATTACHMENT);
+        // serve the pre-compressed copies from update.sh, nginx can't apply gzip_static behind this route
+        $headers = ['Content-Type' => 'application/octet-stream', 'Vary' => 'Accept-Encoding'];
+        $accepted = AcceptHeader::fromString($req->headers->get('Accept-Encoding'));
+        foreach (['br' => '.br', 'gzip' => '.gz'] as $encoding => $ext) {
+            if (($accepted->get($encoding)?->getQuality() ?? 0) > 0 && is_file($file.$ext)) {
+                $file .= $ext;
+                $headers['Content-Encoding'] = $encoding;
+                break;
+            }
+        }
+
+        $response = new BinaryFileResponse($file, 200, $headers, false);
+        $response->setContentDisposition(ResponseHeaderBag::DISPOSITION_ATTACHMENT, 'composer.phar');
+
+        return $response;
     }
 
     #[Route("/composer.phar.sha256", name: "download_sha256_snapshot")]
