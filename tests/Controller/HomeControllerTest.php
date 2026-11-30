@@ -45,6 +45,10 @@ class HomeControllerTest extends WebTestCase
         self::assertStringContainsString('2.2.x', $crawler->text());
         self::assertStringContainsString('Critical security fixes only', $crawler->text());
         self::assertStringContainsString('End of life', $crawler->text());
+
+        foreach (['windows-installer', 'install-dir', 'maintenance-policy', 'manual-download'] as $id) {
+            self::assertCount(1, $crawler->filter('#'.$id.' > a.anchor[href="#'.$id.'"]'), $id);
+        }
     }
 
     /**

@@ -1,5 +1,7 @@
 {% extends "layout.html.twig" %}
 
+{% import _self as macros %}
+
 {% block content %}
     <div class="private-packagist-banner">
         <a href="https://packagist.com/?utm_source=getcomposer.org&amp;utm_medium=download&amp;utm_campaign=banner"
@@ -14,7 +16,7 @@
     <h1 role="heading">Download Composer <span class="latest">Latest: v{{ latestStable }}</span></h1>
 
     {% if windows %}
-        <h2>Windows Installer</h2>
+        {{ macros.heading('h2', 'windows-installer', 'Windows Installer') }}
         <p>
             The installer - which requires that you have PHP already installed - will download Composer for you and set up your PATH environment variable
             so you can simply call <code>composer</code> from any directory.
@@ -27,7 +29,7 @@
             - it will install the latest composer version whenever it is executed.
         </p>
 
-        <h2>Command-line installation</h2>
+        {{ macros.heading('h2', 'command-line-installation', 'Command-line installation') }}
     {% endif %}
 
     <p>
@@ -64,32 +66,32 @@ php -r "unlink('composer-setup.php');"</pre>
         Instead, please link to this page or check <a href="/doc/faqs/how-to-install-composer-programmatically.md" title="See the instructions on how to install Composer programmatically" aria-label="See the instructions on how to install Composer programmatically">how to install Composer programmatically</a>.
     </p>
 
-    <h2 id="notable-installer-options">Notable Installer Options</h2>
+    {{ macros.heading('h2', 'notable-installer-options', 'Notable Installer Options') }}
 
-    <h3>--install-dir</h3>
+    {{ macros.heading('h3', 'install-dir', '--install-dir') }}
     <p>You can install composer to a specific directory by using the <code>--install-dir</code> option and providing
         a target directory. Example:</p>
     <code>php composer-setup.php --install-dir=bin</code>
 
-    <h3>--filename</h3>
+    {{ macros.heading('h3', 'filename', '--filename') }}
     <p>You can specify the filename (default: <code>composer.phar</code>) using the <code>--filename</code> option.
         Example:</p>
     <code>php composer-setup.php --filename=composer</code>
 
-    <h3>--version</h3>
+    {{ macros.heading('h3', 'version', '--version') }}
     <p>You can install composer to a specific release by using the <code>--version</code> option and providing a
         target release. Example:</p>
     <code>php composer-setup.php --version=1.0.0-alpha8</code>
 
-    <h3>--preview, --snapshot, --1 (EOL), --2, --2.2 (LTS)</h3>
+    {{ macros.heading('h3', 'channel-options', '--preview, --snapshot, --1 (EOL), --2, --2.2 (LTS)') }}
     <p>Select a specific version channel instead of the default latest stable. See "Download channels" below for more details. Example:</p>
     <code>php composer-setup.php --2.2</code>
 
-    <h3>--help</h3>
+    {{ macros.heading('h3', 'help', '--help') }}
     <p>The installer provides more options for specific environments, use the
         <code>--help</code> option to see all of them.</p>
 
-    <h2 id="download-channels">Download channels</h2>
+    {{ macros.heading('h2', 'download-channels', 'Download channels') }}
     <p>By default the installer and <code>composer self-update</code> will
         download the latest stable version only. You may select a different
         download channel though.<br>
@@ -101,7 +103,7 @@ php -r "unlink('composer-setup.php');"</pre>
         <code>--1</code> or <code>--2</code> flag. To select the latest 2.2 LTS
         you can use <code>--2.2</code>.</p>
 
-    <h2 id="maintenance-policy">Maintenance policy</h2>
+    {{ macros.heading('h2', 'maintenance-policy', 'Maintenance policy') }}
     <p>Bug fixes are only guaranteed to be provided for the latest feature release.
         Long-term support (LTS) releases additionally receive security fixes for an
         extended period. The <code>maintenance-until</code> dates below are a minimum
@@ -121,7 +123,7 @@ php -r "unlink('composer-setup.php');"</pre>
         {% endfor %}
     </table>
 
-    <h2 id="manual-download">Manual Download</h2>
+    {{ macros.heading('h2', 'manual-download', 'Manual Download') }}
     <p>If you prefer to download the phar manually, here are the available versions:</p>
     <p>When downloading the phar from a script, CI job or Dockerfile, please request a compressed
         download, for example with <code>curl --compressed</code> or <code>wget --compression=auto</code>
@@ -221,3 +223,7 @@ php -r "unlink('composer-setup.php');"</pre>
         {% endfor %}
     </table>
 {% endblock %}
+
+{% macro heading(tag, id, title) %}
+    <{{ tag }} id="{{ id }}">{{ title }}<a href="#{{ id }}" class="anchor">#</a></{{ tag }}>
+{% endmacro %}
