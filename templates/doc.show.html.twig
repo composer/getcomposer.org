@@ -58,7 +58,12 @@
     {% for key, node in tree %}
         {% if (key not in ['title', 'id', 'desc']) %}
             <li>
-                <a href="#{{ node.id }}">{{ node.title }}{% if node.desc %} <span class="desc">{{ node.desc }}</span>{% endif %}</a>
+                {# env var names are too long for the sidebar with their common prefix #}
+                {% set short = node.title starts with 'COMPOSER_' %}
+                <a href="#{{ node.id }}"{% if short %} title="{{ node.title }}"{% endif %}>
+                    {#- wbr so that long names wrap between words -#}
+                    {% if short %}<span class="prefix">C…_</span>{% endif %}{{ (short ? node.title|slice(9) : node.title)|e|replace({'_': '_<wbr>'})|raw }}
+                    {%- if node.desc %} <span class="desc">{{ node.desc }}</span>{% endif %}</a>
                 {% if node|length > 3 %}
                     <ul>
                         {{ macros.tocTree(node) }}

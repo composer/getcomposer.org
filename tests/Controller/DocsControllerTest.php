@@ -76,6 +76,10 @@ class DocsControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('#dependency-management');
         self::assertSelectorExists('#system-requirements');
+
+        // the common env var prefix is shortened in the sidebar only
+        self::assertSelectorTextSame('.page-toc a[href="#composer_home"][title="COMPOSER_HOME"]', 'C…_HOME');
+        self::assertSelectorTextContains('h3#composer_home', 'COMPOSER_HOME');
     }
 
     /**

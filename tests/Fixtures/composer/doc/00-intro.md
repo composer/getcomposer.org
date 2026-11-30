@@ -9,3 +9,7 @@ Some text.
 ## System Requirements
 
 More text.
+
+### COMPOSER_HOME
+
+An env var.

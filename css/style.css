@@ -625,6 +625,10 @@ a.card:hover {
 .page-toc ul ul ul a { padding-left: 38px; }
 .page-toc ul ul ul ul a { padding-left: 52px; }
 
+.page-toc .prefix {
+  white-space: nowrap;
+}
+
 .page-toc .desc {
   font-size: 12px;
   font-weight: 400;
