@@ -47,6 +47,27 @@ class DocsControllerTest extends WebTestCase
         self::assertCount(1, $crawler->filter('p.prev-next'));
     }
 
+    public function testViewPageSidebars(): void
+    {
+        $client = static::createClient();
+        $crawler = $client->request('GET', '/doc/01-basic-usage.md');
+
+        self::assertCount(1, $crawler->filter('.docs-nav a.active'));
+        self::assertSelectorTextContains('.docs-nav a.active[href="/doc/01-basic-usage.md"]', 'Basic usage');
+        self::assertCount(1, $crawler->filter('.docs-nav a[href="/doc/articles/handling-private-packages.md"]'));
+        self::assertCount(1, $crawler->filter('.docs-nav details:not([open]) a[href="/doc/articles/handling-private-packages.md"]'));
+        self::assertCount(1, $crawler->filter('.docs-nav a.section-link:not(.active)[href="/doc/#faqs"]'));
+        self::assertCount(1, $crawler->filter('.page-toc a[href="#installing-dependencies-how-to-install"]'));
+        self::assertCount(1, $crawler->filter('.page-toc li li a[href="#commit-your-lock-file-1"]'));
+
+        $crawler = $client->request('GET', '/doc/faqs/why-cant-composer-load-repositories-recursively.md');
+        self::assertCount(1, $crawler->filter('.docs-nav a.section-link.active'));
+        self::assertCount(0, $crawler->filter('.docs-nav a[href^="/doc/faqs/"]'));
+
+        $crawler = $client->request('GET', '/doc/articles/handling-private-packages.md');
+        self::assertCount(1, $crawler->filter('.docs-nav details[open] a.active[href="/doc/articles/handling-private-packages.md"]'));
+    }
+
     public function testIntroIsGettingStartedPage(): void
     {
         $client = static::createClient();

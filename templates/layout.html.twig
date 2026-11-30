@@ -7,37 +7,43 @@
         <meta name="description" content="A Dependency Manager for PHP">
         <meta name="viewport" content="width=device-width,initial-scale=1">
 
-        <link rel="stylesheet" href="{{ app.request.basePath }}/build/app.css?v=3">
+        <link rel="stylesheet" href="{{ app.request.basePath }}/build/app.css?v=4">
+        <script>document.documentElement.classList.add('js');</script>
         {% block head %}{% endblock %}
     </head>
 
     <body>
         <div id="container">
-            <header>
-                {% block header %}
-                    <a href="{{ path('home') }}"
-                       title="Go back to the homepage"
-                       aria-label="Go back to the homepage"><img src="{{ app.request.basePath }}/img/logo-composer-transparent.png" style="width:30px; margin-right: 10px" />Home</a>{#--#}
-                    <a class="{{ page == 'getting-started' ? 'active':'' }}"
-                       href="{{ path('docs.view', {page: '00-intro.md'}) }}"
-                       title="Getting started with Composer"
-                       aria-label="Getting started with Composer">Getting Started</a>{#--#}
-                    <a class="{{ page == 'download' ? 'active':'' }}"
-                       href="{{ path('download') }}"
-                       title="Go to the Download page to see how to download Composer"
-                       aria-label="Go to the Download page to see how to download Composer">Download</a>{#--#}
-                    <a class="{{ page == 'docs' ? 'active':'' }}"
-                       href="{{ path('docs') }}"
-                       title="View the Composer documentation"
-                       aria-label="View the Composer documentation">Documentation</a>{#--#}
-                    <a class="last"
-                       href="https://packagist.org/"
-                       title="Browse Composer packages on packagist.org (external link to Packagist.org)"
-                       aria-label="Browse Composer packages on packagist.org (external link to Packagist.org)">Browse Packages</a>{#--#}
-                {% endblock %}
+            <header class="site-header">
+                <div class="site-header-inner">
+                    {% block header %}
+                        <a class="brand"
+                           href="{{ path('home') }}"
+                           title="Go back to the homepage"
+                           aria-label="Go back to the homepage"><img src="{{ app.request.basePath }}/img/logo-composer-transparent.png" alt="" />Composer</a>
+                        <nav class="site-nav" aria-label="Main">
+                            <a class="{{ page == 'getting-started' ? 'active':'' }}"
+                               href="{{ path('docs.view', {page: '00-intro.md'}) }}"
+                               title="Getting started with Composer"
+                               aria-label="Getting started with Composer">Getting Started</a>
+                            <a class="{{ page == 'download' ? 'active':'' }}"
+                               href="{{ path('download') }}"
+                               title="Go to the Download page to see how to download Composer"
+                               aria-label="Go to the Download page to see how to download Composer">Download</a>
+                            <a class="{{ page == 'docs' ? 'active':'' }}"
+                               href="{{ path('docs') }}"
+                               title="View the Composer documentation"
+                               aria-label="View the Composer documentation">Documentation</a>
+                            <a href="https://packagist.org/"
+                               title="Browse Composer packages on packagist.org (external link to Packagist.org)"
+                               aria-label="Browse Composer packages on packagist.org (external link to Packagist.org)">Browse Packages</a>
+                        </nav>
+                        <div id="docsearch"></div>
+                    {% endblock %}
+                </div>
             </header>
             <main role="main">
-                <div id="main">
+                <div id="main" class="{% block main_class %}{% endblock %}">
                     {% block content %}
                     {% endblock %}
                 </div>
@@ -52,6 +58,6 @@
             </footer>
         </div>
 
-        <script src="{{ app.request.basePath }}/build/app.js?v=3"></script>
+        <script src="{{ app.request.basePath }}/build/app.js?v=4"></script>
     </body>
 </html>

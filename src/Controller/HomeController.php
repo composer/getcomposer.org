@@ -37,6 +37,7 @@ class HomeController extends AbstractController
             'latestPreview' => $latestPreview,
             'majorPreviewAvailable' => $majorPreviewAvailable,
             'previewAvailable' => $previewAvailable,
+            'page' => 'home',
         ]);
     }
 

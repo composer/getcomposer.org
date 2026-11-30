@@ -3,39 +3,39 @@
 {% import _self as macros %}
 
 {% block content %}
-    <div id="searchbar" class="clearfix">
-        <div id="docsearch"></div>
-    </div>
+<div class="docs-index">
+    <h1>Documentation</h1>
+    <p class="lead">Start with the book if you are new to Composer, then dig into the articles and FAQs for specific topics.</p>
 
-    <h1>Book</h1>
-    <ul>
+    <h2 id="book">Book</h2>
+    <ul class="card-grid">
         {% for filename, data in book %}
             {{ macros.renderFile(filename, data) }}
         {% endfor %}
     </ul>
 
-    <h1>Articles</h1>
-    <ul>
+    <h2 id="articles">Articles</h2>
+    <ul class="card-grid compact">
         {% for filename, data in articles %}
             {{ macros.renderFile(filename, data) }}
         {% endfor %}
     </ul>
 
-    <h1>FAQs</h1>
-    <ul>
+    <h2 id="faqs">FAQs</h2>
+    <ul class="card-grid compact">
         {% for filename, data in faqs %}
             {{ macros.renderFile(filename, data) }}
         {% endfor %}
     </ul>
 
-    <h1>API Docs</h1>
+    <h2>API Docs</h2>
     <p>If you need to work with composer as a library you may also want to check out the
         <a href="https://github.com/composer/composer/tree/HEAD/src/Composer" title="Go to the source browser" aria-label="Go to the source browser">
             source
         </a>
     </p>
 
-    <h1>For LLMs</h1>
+    <h2>For LLMs</h2>
     <p>The documentation is also available as markdown: see
         <a href="{{ path('llms_txt') }}" title="Index of the documentation in markdown" aria-label="Index of the documentation in markdown">llms.txt</a>
         for an index, or
@@ -43,7 +43,7 @@
         for all of it in a single file. Every page can also be fetched as markdown by appending <code>.md</code> to its URL.
     </p>
 
-    <h1>Translations</h1>
+    <h2>Translations</h2>
     <p>The Composer documentation is also available in other languages:</p>
     <ul>
       <li>
@@ -53,16 +53,17 @@
         <a href="https://pt.docs.dev.br/tech/c/composer/index.html">Brazilian Portuguese</a>: Translation of the documentation and other resources.
       </li>
     </ul>
+</div>
 {% endblock %}
 
 {% macro renderFile(filename, data) %}
     <li>
-        <a href="{{ path('docs.view', {page: data.page}) }}" title="Go to documentation section: {{ filename }}"
+        <a class="card" href="{{ path('docs.view', {page: data.page}) }}" title="Go to documentation section: {{ filename }}"
            aria-label="Link to documentation section: {{ filename }}">
-            {{ filename }}
+            <strong>{{ filename }}</strong>
+            {% if data.metadata is defined and data.metadata.tagline is defined %}
+                <span class="tagline">{{ data.metadata.tagline }}</span>
+            {% endif %}
         </a>
-        {% if data.metadata is defined and data.metadata.tagline is defined %}
-            <span class="tagline">{{ data.metadata.tagline }}</span>
-        {% endif %}
     </li>
 {% endmacro %}

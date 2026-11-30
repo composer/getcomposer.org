@@ -8,25 +8,48 @@
     <link rel="alternate" type="text/markdown" href="{{ path('docs.markdown', {page: file}) }}">
 {% endblock %}
 
+{% block main_class %}wide{% endblock %}
+
 {% block content %}
-    <div id="searchbar" class="clearfix">
-        <div id="docsearch"></div>
+    {% set currentSection = file starts with 'articles/' ? 'Articles' : (file starts with 'faqs/' ? 'FAQs' : 'Book') %}
+    <div class="docs-layout{{ toc|length ? '' : ' no-toc' }}">
+        <nav class="docs-nav" aria-label="Documentation">
+            {% for section, pages in nav %}
+                <details{{ section == 'Book' or section == currentSection ? ' open' }}>
+                    <summary>{{ section }}</summary>
+                    <ul>
+                        {% for name, navPage in pages %}
+                            <li><a href="{{ path('docs.view', {page: navPage}) }}"{% if navPage == file %} class="active" aria-current="page"{% endif %}>{{ name }}</a></li>
+                        {% endfor %}
+                    </ul>
+                </details>
+            {% endfor %}
+            {# FAQ titles are too long for the sidebar, so link to their list instead #}
+            <a class="section-link{{ currentSection == 'FAQs' ? ' active' }}" href="{{ path('docs') }}#faqs">FAQs</a>
+        </nav>
+
+        {% if toc|length %}
+            <details class="page-toc" open>
+                <summary>On this page</summary>
+                <nav aria-label="On this page">
+                    <ul>
+                        {{ macros.tocTree(toc|length > 3 ? toc : toc.1) }}
+                    </ul>
+                </nav>
+            </details>
+        {% endif %}
+
+        <article class="docs-content">
+            {{ doc|raw }}
+
+            <p class="fork-and-edit">
+                Found a typo? Something is wrong in this documentation?
+                <a href="https://github.com/composer/composer/edit/main/doc/{{ file }}"
+                   title="Go to the docs to fork and propose updates (external link)"
+                   aria-label="Go to the docs to fork and propose updates (external link)">Fork and edit</a> it!
+            </p>
+        </article>
     </div>
-
-    {% if toc|length %}
-        <ul class="toc">
-            {{ macros.tocTree(toc|length > 3 ? toc : toc.1) }}
-        </ul>
-    {% endif %}
-
-    {{ doc|raw }}
-
-    <p class="fork-and-edit">
-        Found a typo? Something is wrong in this documentation?
-        <a href="https://github.com/composer/composer/edit/main/doc/{{ file }}"
-           title="Go to the docs to fork and propose updates (external link)"
-           aria-label="Go to the docs to fork and propose updates (external link)">Fork and edit</a> it!
-    </p>
 {% endblock %}
 
 {% macro tocTree(tree) %}
@@ -35,7 +58,7 @@
     {% for key, node in tree %}
         {% if (key not in ['title', 'id', 'desc']) %}
             <li>
-                <a href="#{{ node.id }}">{{ node.title }}</a> {{ node.desc }}
+                <a href="#{{ node.id }}">{{ node.title }}{% if node.desc %} <span class="desc">{{ node.desc }}</span>{% endif %}</a>
                 {% if node|length > 3 %}
                     <ul>
                         {{ macros.tocTree(node) }}

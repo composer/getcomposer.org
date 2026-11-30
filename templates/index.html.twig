@@ -1,51 +1,53 @@
 {% extends "layout.html.twig" %}
 
 
-{% block header %}
-{% endblock %}
-
-
 {% block content %}
 
-    <section role="banner">
+    <section class="hero" role="banner">
         <div class="logo">
             <figure>
                 <img src="{{ app.request.basePath }}/img/{{ logo }}"
                      alt="The Composer Official Logo: a male orchestra conductor with both arms in the air and his head tilted down, reading music sheets"/>
             </figure>
-            <h1 class="slogan" role="definition">
-                A Dependency Manager for PHP
-            </h1>
-            <p class="latest">Latest: <strong>{{ latestStable }}</strong> (<a href="{{ path('changelog', {version: latestStable}) }}" title="Changelog for version {{ latestStable }}" aria-label="Changelog for version {{ latestStable }}">changelog</a>)</p>
-            {% if previewAvailable %}
-              <p class="preview">A preview release for our next {% if majorPreviewAvailable %}major{% else %}minor{% endif %} version is available!<br />Try out <strong>{{ latestPreview }}</strong> (<a href="{{ path('changelog', {version: latestPreview}) }}" title="Changelog for version {{ latestPreview }}" aria-label="Changelog for version {{ latestPreview }}">changelog</a>) now using <em>composer self-update --preview</em></p>
-            {% endif %}
         </div>
-    </section>
-
-    <article>
-        <p class="buttons">
-            <a href="{{ path('docs.view', {page: '00-intro.md'}) }}"
+        <h1 class="slogan" role="definition">
+            A Dependency Manager for PHP
+        </h1>
+        <p class="latest">Latest: <strong>{{ latestStable }}</strong> (<a href="{{ path('changelog', {version: latestStable}) }}" title="Changelog for version {{ latestStable }}" aria-label="Changelog for version {{ latestStable }}">changelog</a>)</p>
+        {% if previewAvailable %}
+          <p class="preview">A preview release for our next {% if majorPreviewAvailable %}major{% else %}minor{% endif %} version is available!<br />Try out <strong>{{ latestPreview }}</strong> (<a href="{{ path('changelog', {version: latestPreview}) }}" title="Changelog for version {{ latestPreview }}" aria-label="Changelog for version {{ latestPreview }}">changelog</a>) now using <em>composer self-update --preview</em></p>
+        {% endif %}
+        <p class="hero-actions">
+            <a class="btn btn-primary"
+               href="{{ path('docs.view', {page: '00-intro.md'}) }}"
                title="Getting started with Composer" aria-label="Getting started with Composer">Getting Started</a>
-            <a href="{{ path('download') }}"
+            <a class="btn"
+               href="{{ path('download') }}"
                title="How to download Composer" aria-label="How to download Composer">Download</a>
         </p>
-        <p class="buttons">
-            <a href="{{ path('docs') }}"
-               title="View the Composer documentation"
-               aria-label="View the Composer documentation">Documentation</a>
-            <a href="https://packagist.org/"
-               title="Browse Composer packages on packagist.org (external link)"
-               aria-label="Follow this link to browse Composer packages on packagist.org (external link)">Browse Packages</a>
-        </p>
-        <p class="buttons">
-            <a href="https://github.com/composer/composer/issues"
-               title="View current issues on GitHub (external link)"
-               aria-label="Follow this link to view the current issues on GitHub (external link)">Issues</a>
-            <a href="https://github.com/composer/composer"
-               title="Browse project on GitHub (external link)"
-               aria-label="Follow this link to browse the Composer project on GitHub (external link)">GitHub</a>
-        </p>
+    </section>
+
+    <article class="card-grid">
+        <a class="card"
+           href="{{ path('docs') }}"
+           title="View the Composer documentation"
+           aria-label="View the Composer documentation"><strong>Documentation</strong>
+            <span>The book, in-depth articles and FAQs</span></a>
+        <a class="card"
+           href="https://packagist.org/"
+           title="Browse Composer packages on packagist.org (external link)"
+           aria-label="Follow this link to browse Composer packages on packagist.org (external link)"><strong>Browse Packages</strong>
+            <span>Find libraries on Packagist.org, the main Composer repository</span></a>
+        <a class="card"
+           href="https://github.com/composer/composer/issues"
+           title="View current issues on GitHub (external link)"
+           aria-label="Follow this link to view the current issues on GitHub (external link)"><strong>Issues</strong>
+            <span>Report a bug or follow what is being worked on</span></a>
+        <a class="card"
+           href="https://github.com/composer/composer"
+           title="Browse project on GitHub (external link)"
+           aria-label="Follow this link to browse the Composer project on GitHub (external link)"><strong>GitHub</strong>
+            <span>Browse the source and contribute</span></a>
     </article>
 
 {% endblock %}

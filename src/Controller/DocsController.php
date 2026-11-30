@@ -247,7 +247,8 @@ class DocsController extends AbstractController
             'file' => $page,
             'page' => $page == '00-intro.md' ? 'getting-started' : 'docs',
             'toc' => $toc,
-            'title' => $firstTitle
+            'title' => $firstTitle,
+            'nav' => $this->listNav($docDir),
         ]);
     }
 
@@ -285,6 +286,35 @@ class DocsController extends AbstractController
             'Articles' => $this->listPages($docDir.'/articles', 'articles/'),
             'FAQs' => $this->listPages($docDir.'/faqs', 'faqs/'),
         ];
+    }
+
+    /**
+     * @return array<string, array<string, string>> page paths keyed by section then display name
+     */
+    private function listNav(string $docDir): array
+    {
+        $useApcu = function_exists('apcu_enabled') && apcu_enabled();
+        $key = 'docs-nav:'.$docDir;
+        if ($useApcu) {
+            /** @var array<string, array<string, string>>|false $nav */
+            $nav = apcu_fetch($key);
+            if (false !== $nav) {
+                return $nav;
+            }
+        }
+
+        $sections = $this->listSections($docDir);
+        // FAQs are left out, the sidebar only links to their list
+        $nav = [
+            'Book' => array_map(fn (array $data) => $data['page'], $sections['Book']),
+            'Articles' => array_map(fn (array $data) => $data['page'], $sections['Articles']),
+        ];
+
+        if ($useApcu) {
+            apcu_store($key, $nav, 30);
+        }
+
+        return $nav;
     }
 
     /**
