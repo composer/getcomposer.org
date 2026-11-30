@@ -702,6 +702,7 @@ class Installer
     private $httpClient;
     private $pubKeys = array();
     private $installs = array();
+    private $useCompressed = true;
 
     /**
      * Constructor - must not do anything that throws an exception
@@ -908,6 +909,7 @@ class Installer
 
             if (!$this->verifyAndSave($version, $signature, $error)) {
                 out($error, 'error');
+                $this->useCompressed = false;
                 continue;
             }
 
@@ -1005,7 +1007,7 @@ class Installer
         } elseif (!$this->getSignature($sigUrl, $signature)) {
             $error = sprintf($errFmt, $sigUrl, $this->errHandler->message);
 
-        } elseif (!fwrite($fh, $this->httpClient->get($url))) {
+        } elseif (!fwrite($fh, $this->downloadPhar($url))) {
             $error = sprintf($errFmt, $url, $this->errHandler->message);
         }
 
@@ -1014,6 +1016,84 @@ class Installer
         }
         $this->errHandler->stop();
         return empty($error);
+    }
+
+    /**
+     * Downloads the phar, preferring the pre-compressed .br copy next to it
+     *
+     * The copy decodes to the exact signed phar, so the signature check still applies.
+     * Any failure falls through to the next option, ending with the plain phar.
+     *
+     * @param string $url The phar url
+     *
+     * @return string|false The phar contents
+     */
+    protected function downloadPhar($url)
+    {
+        if ($this->useCompressed) {
+            if (!$this->disableTls && !self::hasProxyEnv() && HttpClient::curlSupportsBrotli()) {
+                $data = $this->httpClient->getBrotliWithCurl($url.'.br');
+                if (self::looksLikePhar($data)) {
+                    return $data;
+                }
+            }
+
+            if (function_exists('brotli_uncompress')) {
+                $data = $this->getBrotliCopy($url.'.br');
+                if (self::looksLikePhar($data)) {
+                    return $data;
+                }
+            }
+
+            // failed attempts must not show up in the error of the plain download
+            $this->errHandler->message = '';
+        }
+
+        // the server sends a pre-compressed gzip copy when gzip is accepted
+        return $this->httpClient->get($url);
+    }
+
+    /**
+     * @param string $url The url of the brotli copy
+     *
+     * @return string|false The decoded contents
+     */
+    protected function getBrotliCopy($url)
+    {
+        // no Accept-Encoding, the server would otherwise compress the copy again
+        $data = $this->httpClient->get($url, false);
+        if (!$data) {
+            return false;
+        }
+
+        return @brotli_uncompress($data);
+    }
+
+    /**
+     * @param mixed $data
+     *
+     * @return bool
+     */
+    protected static function looksLikePhar($data)
+    {
+        return is_string($data) && 0 === strpos($data, '#!/usr/bin/env php');
+    }
+
+    /**
+     * libcurl resolves proxies differently from HttpClient (e.g. ignores
+     * http_proxy for https), so leave proxied setups to HttpClient
+     *
+     * @return bool
+     */
+    protected static function hasProxyEnv()
+    {
+        foreach (array('CGI_HTTP_PROXY', 'HTTP_PROXY', 'http_proxy', 'HTTPS_PROXY', 'https_proxy') as $name) {
+            if (!empty($_SERVER[$name])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -1379,10 +1459,13 @@ class HttpClient {
 
     private $options = array('http' => array());
     private $disableTls = false;
+    private $cafile = false;
+    private $curlHeaders = array();
 
     public function __construct($disableTls = false, $cafile = false)
     {
         $this->disableTls = $disableTls;
+        $this->cafile = $cafile;
         if ($this->disableTls === false) {
             if (!empty($cafile) && !is_dir($cafile)) {
                 if (!is_readable($cafile) || !validateCaFile(file_get_contents($cafile))) {
@@ -1394,13 +1477,19 @@ class HttpClient {
         }
     }
 
-    public function get($url)
+    /**
+     * @param string $url
+     * @param bool $acceptGzip Whether to let the server gzip the response
+     *
+     * @return string|false
+     */
+    public function get($url, $acceptGzip = true)
     {
         if (function_exists('http_clear_last_response_headers')) {
            $http_response_header = http_clear_last_response_headers();
         }
 
-        $context = $this->getStreamContext($url);
+        $context = $this->getStreamContext($url, $acceptGzip);
         $result = file_get_contents($url, false, $context);
 
         if ($result && extension_loaded('zlib')) {
@@ -1435,7 +1524,7 @@ class HttpClient {
         return $result;
     }
 
-    protected function getStreamContext($url)
+    protected function getStreamContext($url, $acceptGzip = true)
     {
         if ($this->disableTls === false) {
             if (PHP_VERSION_ID < 50600) {
@@ -1443,7 +1532,82 @@ class HttpClient {
             }
         }
         // Keeping the above mostly isolated from the code copied from Composer.
-        return $this->getMergedStreamContext($url);
+        return $this->getMergedStreamContext($url, $acceptGzip);
+    }
+
+    /**
+     * Whether ext-curl is available with a libcurl that decodes brotli
+     *
+     * @return bool
+     */
+    public static function curlSupportsBrotli()
+    {
+        if (!function_exists('curl_init') || !defined('CURL_VERSION_BROTLI')) {
+            return false;
+        }
+        $version = curl_version();
+
+        return is_array($version) && ($version['features'] & CURL_VERSION_BROTLI) !== 0;
+    }
+
+    /**
+     * Fetches a brotli copy with curl, which decodes it when served with Content-Encoding: br
+     *
+     * @param string $url
+     *
+     * @return string|false The decoded contents
+     */
+    public function getBrotliWithCurl($url)
+    {
+        $ch = curl_init($url);
+        $this->curlHeaders = array();
+        $options = array(
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_FOLLOWLOCATION => true,
+            CURLOPT_MAXREDIRS => 5,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_TIMEOUT => 600,
+            CURLOPT_ENCODING => 'br',
+            CURLOPT_USERAGENT => COMPOSER_INSTALLER,
+            CURLOPT_HEADERFUNCTION => array($this, 'collectCurlHeader'),
+            CURLOPT_SSL_VERIFYPEER => true,
+            CURLOPT_SSL_VERIFYHOST => 2,
+        );
+        $ca = !empty($this->cafile) ? $this->cafile : self::getSystemCaRootBundlePath();
+        if ($ca) {
+            $options[is_dir($ca) ? CURLOPT_CAPATH : CURLOPT_CAINFO] = $ca;
+        }
+        curl_setopt_array($ch, $options);
+
+        $body = curl_exec($ch);
+        $status = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        unset($ch);
+
+        // libcurl only decodes when the response is labelled, otherwise the body is still brotli
+        if (!is_string($body) || $status !== 200 || !in_array('br', $this->curlHeaders, true)) {
+            return false;
+        }
+
+        return $body;
+    }
+
+    /**
+     * Keeps the content encodings of the last response, as redirects add more header blocks
+     *
+     * @param resource $ch
+     * @param string $header
+     *
+     * @return int
+     */
+    public function collectCurlHeader($ch, $header)
+    {
+        if (preg_match('{^HTTP/}i', $header)) {
+            $this->curlHeaders = array();
+        } elseif (preg_match('{^content-encoding:(.*)$}i', trim($header), $match)) {
+            $this->curlHeaders = array_map('trim', explode(',', strtolower($match[1])));
+        }
+
+        return strlen($header);
     }
 
     protected function getTlsStreamContextDefaults($cafile)
@@ -1541,7 +1705,7 @@ class HttpClient {
      * @return resource Default context
      * @throws \RuntimeException if https proxy required and OpenSSL uninstalled
      */
-    protected function getMergedStreamContext($url)
+    protected function getMergedStreamContext($url, $acceptGzip = true)
     {
         $options = $this->options;
 
@@ -1619,7 +1783,7 @@ class HttpClient {
         } else {
             $options['http']['header'] = "Connection: close\r\n";
         }
-        if (extension_loaded('zlib')) {
+        if ($acceptGzip && extension_loaded('zlib')) {
             $options['http']['header'] .= "Accept-Encoding: gzip\r\n";
         }
         $options['http']['header'] .= "User-Agent: ".COMPOSER_INSTALLER."\r\n";
