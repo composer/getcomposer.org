@@ -31,7 +31,7 @@ Check `composer.json` and `symfony.lock` before assuming a component is availabl
 ## Conventions
 
 - Routes are `#[Route]` attributes on controllers. Short redirect URLs
-  (`/xdebug`, `/root`, ...) are `RedirectController` entries in
+  (`/xdebug`, `/root`, ...) are `redirect_to` routes in
   `config/routes.yaml`; add new shortcuts there.
 - Services are autowired from `src/`. Paths and the environment reach
   services as the bound `$projectDir`, `$docDir` and `$environment` arguments
