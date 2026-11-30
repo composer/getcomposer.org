@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../schema.json
 # see https://symfony.com/doc/current/reference/configuration/framework.html
 framework:
     # Required in Symfony 5.4+ but actually unused as there is no remember me or signed URLs on this site
