@@ -123,6 +123,10 @@ php -r "unlink('composer-setup.php');"</pre>
 
     <h2 id="manual-download">Manual Download</h2>
     <p>If you prefer to download the phar manually, here are the available versions:</p>
+    <p>When downloading the phar from a script, CI job or Dockerfile, please request a compressed
+        download, for example with <code>curl --compressed</code> or <code>wget --compression=auto</code>
+        (wget 1.19.2+). Without it the phar is sent uncompressed, about 6 times larger.
+        The command-line installer above takes care of this for you.</p>
     <p>
         <a href="{{ path('download_stable') }}"
            title="Get the latest composer stable release"
